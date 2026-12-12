@@ -1,0 +1,16 @@
+services:
+  cassandra:
+    image: cassandra:5.0
+    container_name: lr8-cassandra
+    environment:
+      MAX_HEAP_SIZE: 1G
+      HEAP_NEWSIZE: 256M
+    ports:
+      - "9042:9042"
+    volumes:
+      - ./cql:/cql:ro
+      - ./data:/data:ro
+    healthcheck:
+      test: [ "CMD-SHELL", "cqlsh -e 'describe keyspaces' > /dev/null" ]
+      interval: 10s
+      retries: 20
