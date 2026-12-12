@@ -77,16 +77,29 @@ def generate() -> list[str]:
                 "APPLY BATCH;",
             ]
 
+        message_ids, buckets = [], set()
         times = sorted(END - timedelta(seconds=rng.uniform(0, span_days * 86400)) for _ in range(n_messages))
         for ts in times:
             message_id, b = uuid7(ts), bucket(ts)
             author = user_ids[rng.choice(members)]
+            if b not in buckets:
+                buckets.add(b)
+                lines.append(f"INSERT INTO chat_buckets (chat_id, bucket) VALUES ({chat_id}, {b});")
             lines += [
-                f"INSERT INTO chat_buckets (chat_id, bucket) VALUES ({chat_id}, {b});",
-                f"INSERT INTO messages (chat_id, bucket, message_id, author_id, text, deleted) "
+                "BEGIN BATCH",
+                f"  INSERT INTO messages (chat_id, bucket, message_id, author_id, text, deleted) "
                 f"VALUES ({chat_id}, {b}, {message_id}, {author}, {cql_str(rng.choice(PHRASES))}, false);",
-                f"UPDATE chats SET last_message_id = {message_id} WHERE chat_id = {chat_id};",
+                f"  UPDATE chats SET last_message_id = {message_id} WHERE chat_id = {chat_id};",
+                "APPLY BATCH;",
             ]
+            message_ids.append(message_id)
+
+        for member in members:
+            read = rng.choice(message_ids)
+            lines.append(
+                f"UPDATE user_chats USING TIMESTAMP {read.int >> 80}000 SET last_read_message_id = {read} "
+                f"WHERE user_id = {user_ids[member]} AND chat_id = {chat_id};"
+            )
         lines.append("")
     return lines
 

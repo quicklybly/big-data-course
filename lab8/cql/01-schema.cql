@@ -12,9 +12,10 @@ CREATE TABLE IF NOT EXISTS chat_members (
 );
 
 CREATE TABLE IF NOT EXISTS user_chats (
-    user_id   uuid,
-    chat_id   uuid,
-    joined_at timestamp,
+    user_id              uuid,
+    chat_id              uuid,
+    joined_at            timestamp,
+    last_read_message_id uuid,
     PRIMARY KEY ((user_id), chat_id)
 );
 

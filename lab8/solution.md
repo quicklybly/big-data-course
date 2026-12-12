@@ -46,6 +46,16 @@ docker compose up -d
 Из дополнительных фичей - редактирование/удаление сообщений и просмотр участников чата.
 Моделирование профиля пользователя за скобками, глобально это еще одна таблица.
 
+Чем это отличается от реляционной БД:
+
+- в реляционной БД схема нормализуется, а запросы пишутся потом; в Cassandra наоборот - сначала запросы, и каждая
+  таблица отвечает на свой запрос;
+- нет JOIN'ов, поэтому данные денормализуются: членство хранится дважды (`chat_members` и `user_chats`);
+- строки находятся только по partition key, иначе full_scan
+- партиция целиком лежит на одних и тех же узлах, поэтому её размер ограничивают сами (бакеты сообщений);
+- нет транзакций между таблицами
+- конфликты записей решаются по timestamp (last write wins), а не блокировками.
+
 ### Пользовательские запросы
 
 Проектирование KV БД стоит начинать с запросов.
@@ -63,7 +73,7 @@ Queries:
 
 Пользователь открывает чат и видит последние N сообщений, от новых к старым. При прокрутке вверх подгружается следующая
 страница из N более старых сообщений, начиная с последнего уже загруженного. Открытие чата и прокрутка - это один и тот же
-запрос, отличается только точка начала страницы.
+запрос, отличается только точка начала страницы. Просмотренное сообщение отмечается прочитанным.
 
 Commands:
 
@@ -124,15 +134,19 @@ CREATE TABLE IF NOT EXISTS chat_members (
 
 ```cql
 CREATE TABLE IF NOT EXISTS user_chats (
-    user_id   uuid,
-    chat_id   uuid,
-    joined_at timestamp,
+    user_id              uuid,
+    chat_id              uuid,
+    joined_at            timestamp,
+    last_read_message_id uuid,
     PRIMARY KEY ((user_id), chat_id)
 );
 ```
 
 Список чатов пользователя, аналог `chat_members` с другим partitions key для того, чтобы исключить full_scan.
 Изменение таблиц предлагаю делать через batch.
+
+`last_read_message_id` - последнее прочитанное сообщение. Чат непрочитан, если `chats.last_message_id` больше него.
+Обновляется при просмотре истории, это одна строка в партиции пользователя.
 
 #### Чаты: `chats`
 
@@ -192,3 +206,243 @@ CREATE TABLE IF NOT EXISTS chat_buckets (
 python3 generate_data.py
 docker exec lr8-cassandra cqlsh -f /data/data.cql
 ```
+
+### Сценарий
+
+Сценарий использования приложения отражен в виде sequence диаграммы.
+
+Реализация сценария в виде CQL представлена в [02-scenario.cql](cql/02-scenario.cql).
+
+![img.png](img.png)
+
+
+Исполнение сценария.
+```shell
+docker exec lr8-cassandra cqlsh -f /cql/02-scenario.cql
+```
+
+#### Q1. Чаты пользователя
+
+```cql
+SELECT chat_id, last_read_message_id
+FROM user_chats
+WHERE user_id = 6018366c-f658-47a7-9ed3-4fe53a096533;
+```
+
+```text
+ chat_id                              | last_read_message_id
+--------------------------------------+--------------------------------------
+ 6aff8737-683b-4eb1-b230-8da69062206b | 01a225e0-0d22-79e0-b881-841c087aa5e6
+ 7cc661e9-7589-4a4a-87c1-5471a4517d6c | 01a222e9-231c-7b0a-acef-f35750545214
+
+(2 rows)
+```
+
+#### Q2. Чаты по chat_id
+
+```cql
+SELECT chat_id, name, last_message_id
+FROM chats
+WHERE chat_id IN (7cc661e9-7589-4a4a-87c1-5471a4517d6c, 6aff8737-683b-4eb1-b230-8da69062206b);
+```
+
+```text
+ chat_id                              | name   | last_message_id
+--------------------------------------+--------+--------------------------------------
+ 6aff8737-683b-4eb1-b230-8da69062206b |  Семья | 01a25a9e-e75d-7c17-a02a-503599a6db54
+ 7cc661e9-7589-4a4a-87c1-5471a4517d6c | Лаба 8 | 01a25aad-075a-7d61-a46c-8e862b8f6916
+
+(2 rows)
+```
+
+```text
+ chat_id                              | name   | last_message_id
+--------------------------------------+--------+--------------------------------------
+ 6aff8737-683b-4eb1-b230-8da69062206b |  Семья | 01a269b3-c9c0-7def-8123-456789abcdef
+ 7cc661e9-7589-4a4a-87c1-5471a4517d6c | Лаба 8 | 01a269b1-f500-7abc-9234-567890abcdef
+
+(2 rows)
+```
+
+Сортировка по `last_message_id` и непрочитанные (`last_message_id > last_read_message_id`) - на бэкенде.
+
+#### Q3. Проверка членства
+
+```cql
+SELECT role
+FROM chat_members
+WHERE chat_id = 7cc661e9-7589-4a4a-87c1-5471a4517d6c
+  AND user_id = 6018366c-f658-47a7-9ed3-4fe53a096533;
+```
+
+```text
+ role
+-------
+ owner
+
+(1 rows)
+```
+
+#### Q4. Непустые бакеты
+
+```cql
+SELECT bucket
+FROM chat_buckets
+WHERE chat_id = 7cc661e9-7589-4a4a-87c1-5471a4517d6c
+LIMIT 10;
+```
+
+```text
+ bucket
+--------
+   2079
+   2078
+   2077
+
+(3 rows)
+```
+
+#### Q5. Первая страница бакета
+
+```cql
+SELECT message_id, author_id, text, edited_at, deleted
+FROM messages
+WHERE chat_id = 7cc661e9-7589-4a4a-87c1-5471a4517d6c
+  AND bucket = 2079
+LIMIT 5;
+```
+
+```text
+ message_id                           | author_id                            | text            | edited_at | deleted
+--------------------------------------+--------------------------------------+-----------------+-----------+---------
+ 01a25aad-075a-7d61-a46c-8e862b8f6916 | 0b3510b0-b46e-41da-b170-17a6205738d1 |        спасибо! |      null |   False
+ 01a25520-9541-7036-b0ea-42dacbe20b11 | 0b3510b0-b46e-41da-b170-17a6205738d1 |    скинь ссылку |      null |   False
+ 01a251b7-ee0d-7f91-8a48-81c7c437b057 | 0b3510b0-b46e-41da-b170-17a6205738d1 |       как дела? |      null |   False
+ 01a24e9b-774d-7a9c-be63-de83da23cea1 | 6018366c-f658-47a7-9ed3-4fe53a096533 | кто делал лабу? |      null |   False
+ 01a24480-3044-7a84-8770-d71f65718ddc | 6018366c-f658-47a7-9ed3-4fe53a096533 |        спасибо! |      null |   False
+
+(5 rows)
+```
+
+#### Q6. Отметить прочитанным
+
+```cql
+UPDATE user_chats USING TIMESTAMP 1796817618778000
+SET last_read_message_id = 01a25aad-075a-7d61-a46c-8e862b8f6916
+WHERE user_id = 6018366c-f658-47a7-9ed3-4fe53a096533
+  AND chat_id = 7cc661e9-7589-4a4a-87c1-5471a4517d6c;
+```
+
+Факт того, что сообщение прочитано отправляется с клиента, тк бекенд отдается батч целиком и пользователь может закрыть 
+чат раньше, чем прочитает его + ошибки доставки.
+
+#### Q7. Сообщения старше курсора (история вверх/вниз)
+
+```cql
+SELECT message_id, author_id, text, edited_at, deleted
+FROM messages
+WHERE chat_id = 7cc661e9-7589-4a4a-87c1-5471a4517d6c
+  AND bucket = 2079
+  AND message_id < 01a24480-3044-7a84-8770-d71f65718ddc
+LIMIT 5;
+```
+
+```text
+ message_id                           | author_id                            | text            | edited_at | deleted
+--------------------------------------+--------------------------------------+-----------------+-----------+---------
+ 01a23f19-7d47-74c6-ad25-34aad595bf23 | 0b3510b0-b46e-41da-b170-17a6205738d1 |            норм |      null |   False
+ 01a23bfc-bf4a-7444-9b19-041f089d8567 | 0b3510b0-b46e-41da-b170-17a6205738d1 |     созвон в 7? |      null |   False
+ 01a23ae7-898c-7e86-92ec-dbb2030cf05d | 0b3510b0-b46e-41da-b170-17a6205738d1 | кто делал лабу? |      null |   False
+
+(3 rows)
+```
+
+Бакет 2079 закончился раньше, чем набралась страница, поэтому остаток читается из следующего бакета - Q5 по бакету
+2078 с `LIMIT 2`:
+
+```text
+ message_id                           | author_id                            | text            | edited_at | deleted
+--------------------------------------+--------------------------------------+-----------------+-----------+---------
+ 01a231ad-546b-7b38-8e13-be428b80eb31 | 0b3510b0-b46e-41da-b170-17a6205738d1 | кто делал лабу? |      null |   False
+ 01a22caf-9fae-7828-8492-28a9a834d580 | cfaf0010-3f58-4ad4-a308-24d215ceb3a1 |        спасибо! |      null |   False
+
+(2 rows)
+```
+
+#### Q8. Добавить бакет
+
+```cql
+INSERT INTO chat_buckets (chat_id, bucket)
+VALUES (7cc661e9-7589-4a4a-87c1-5471a4517d6c, 2079);
+```
+
+#### Q9. Отправка сообщения
+
+```cql
+BEGIN BATCH
+    INSERT INTO messages (chat_id, bucket, message_id, author_id, text, deleted)
+    VALUES (7cc661e9-7589-4a4a-87c1-5471a4517d6c, 2079, 01a269b1-f500-7abc-9234-567890abcdef,
+            6018366c-f658-47a7-9ed3-4fe53a096533, 'сдал лабу', false);
+
+    UPDATE chats
+    SET last_message_id = 01a269b1-f500-7abc-9234-567890abcdef
+    WHERE chat_id = 7cc661e9-7589-4a4a-87c1-5471a4517d6c;
+
+    UPDATE user_chats USING TIMESTAMP 1797069600000000
+    SET last_read_message_id = 01a269b1-f500-7abc-9234-567890abcdef
+    WHERE user_id = 6018366c-f658-47a7-9ed3-4fe53a096533
+      AND chat_id = 7cc661e9-7589-4a4a-87c1-5471a4517d6c;
+APPLY BATCH;
+```
+
+Для простоты используется BATCH, при большой нагрузке это может создать проблемы.
+
+#### Q10. Автор сообщения
+
+```cql
+SELECT author_id
+FROM messages
+WHERE chat_id = 7cc661e9-7589-4a4a-87c1-5471a4517d6c
+  AND bucket = 2079
+  AND message_id = 01a269b1-f500-7abc-9234-567890abcdef;
+```
+
+```text
+ author_id
+--------------------------------------
+ 6018366c-f658-47a7-9ed3-4fe53a096533
+
+(1 rows)
+```
+
+#### Q11. Новый текст
+
+```cql
+UPDATE messages
+SET text = 'сдал лабу 8', edited_at = '2026-12-12 10:01:00+0000'
+WHERE chat_id = 7cc661e9-7589-4a4a-87c1-5471a4517d6c
+  AND bucket = 2079
+  AND message_id = 01a269b1-f500-7abc-9234-567890abcdef;
+```
+
+Проверка:
+
+```cql
+SELECT text, edited_at
+FROM messages
+WHERE chat_id = 7cc661e9-7589-4a4a-87c1-5471a4517d6c
+  AND bucket = 2079
+  AND message_id = 01a269b1-f500-7abc-9234-567890abcdef;
+```
+
+```text
+ text        | edited_at
+-------------+---------------------------------
+ сдал лабу 8 | 2026-12-12 10:01:00.000000+0000
+
+(1 rows)
+```
+
+Удаление устроено так же, только вместо нового текста выставляется `deleted = true`.
+Удаление логическое: сообщение остаётся в истории для разбора жалоб и модерации, клиент его не показывает.
+Удалить  сообщение может автор или админ чата. Решение принимает бэкенд по `role`и `author_id`.

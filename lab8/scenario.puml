@@ -1,0 +1,93 @@
+@startuml
+autoactivate on
+
+actor Alice
+actor Dave
+participant Backend
+database Cassandra
+
+== Alice открывает приложение ==
+
+Alice -> Backend : список чатов
+Backend -> Cassandra : Q1 чаты пользователя
+return chat_id, last_read_message_id
+Backend -> Cassandra : Q2 чаты по chat_id
+return name, last_message_id
+Backend -> Backend : сортировка по last_message_id,\nнепрочитанные: last_message_id > last_read_message_id
+deactivate Backend
+return Лаба 8, Семья
+
+== Alice открывает чат "Лаба 8" ==
+
+Alice -> Backend : история чата
+Backend -> Cassandra : Q3 проверка членства
+return role
+Backend -> Cassandra : Q4 непустые бакеты
+return 2079, 2078, 2077
+Backend -> Cassandra : Q5 первая страница (bucket 2079)
+return 5 сообщений
+return 5 сообщений
+
+Alice -> Backend : прочитано до message_id\n(последнее показанное на экране)
+Backend -> Cassandra : Q6 отметить прочитанным
+return
+return ok
+
+== Alice листает историю вверх ==
+
+Alice -> Backend : следующая страница
+Backend -> Cassandra : Q3 проверка членства
+return role
+Backend -> Cassandra : Q7 сообщения старше курсора (bucket 2079)
+return 3 сообщения, бакет закончился
+Backend -> Cassandra : Q5 следующий бакет (bucket 2078)
+return 2 сообщения
+return 5 сообщений
+
+== Alice отправляет сообщение ==
+
+Alice -> Backend : "сдал лабу"
+Backend -> Backend : message_id = UUIDv7(now),\nbucket = из message_id
+deactivate Backend
+Backend -> Cassandra : Q3 проверка членства
+return role
+opt бакета нет в кэше бэкенда
+Backend -> Cassandra : Q8 добавить бакет
+return
+end
+Backend -> Cassandra : Q9 batch: сообщение,\nlast_message_id, прочитано
+return
+return message_id
+
+== Alice редактирует сообщение ==
+
+Alice -> Backend : "сдал лабу 8"
+Backend -> Cassandra : Q3 проверка членства
+return role
+Backend -> Cassandra : Q10 автор сообщения
+return author_id = Alice
+Backend -> Cassandra : Q11 новый текст
+return
+return ok
+
+== Dave пишет в чат "Семья" ==
+
+Dave -> Backend : "ужин в 8"
+Backend -> Cassandra : Q3 проверка членства
+return role
+Backend -> Cassandra : Q9 batch: сообщение,\nlast_message_id, прочитано
+return
+return message_id
+
+== Alice возвращается к списку чатов ==
+
+Alice -> Backend : список чатов
+Backend -> Cassandra : Q1 чаты пользователя
+return chat_id, last_read_message_id
+Backend -> Cassandra : Q2 чаты по chat_id
+return name, last_message_id
+Backend -> Backend : сортировка по last_message_id,\nнепрочитанные: last_message_id > last_read_message_id
+deactivate Backend
+return Семья (непрочитано), Лаба 8
+
+@enduml
