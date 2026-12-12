@@ -181,3 +181,14 @@ CREATE TABLE IF NOT EXISTS chat_buckets (
 ```
 
 Дополнительная оптимизация для того, чтобы фильтровать бакеты в мертвых чатах. 
+
+### Данные 
+
+Генератор данных - [generate_data.py](generate_data.py). 
+
+Создается 4 пользователя и 3 чата, в каждый чат записывается 10-20 сообщений.
+
+```shell
+python3 generate_data.py
+docker exec lr8-cassandra cqlsh -f /data/data.cql
+```
