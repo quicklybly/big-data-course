@@ -1,0 +1,23 @@
+started query 48f9b76b-6de7-4303-bed1-25aa6c00ea19
+batch=0 events=499 watermark=1970-01-01T00:00:00.000Z state_rows=19 dropped_rows=0
+batch=1 events=499 watermark=2026-12-20T15:27:01.591Z state_rows=20 dropped_rows=0
+batch=2 events=499 watermark=2026-12-20T15:27:27.040Z state_rows=20 dropped_rows=0
+batch=3 events=499 watermark=2026-12-20T15:27:51.090Z state_rows=24 dropped_rows=0
+batch=4 events=499 watermark=2026-12-20T15:28:19.243Z state_rows=24 dropped_rows=0
+batch=5 events=499 watermark=2026-12-20T15:28:43.989Z state_rows=28 dropped_rows=0
+batch=6 events=499 watermark=2026-12-20T15:29:07.039Z state_rows=24 dropped_rows=0
+batch=7 events=499 watermark=2026-12-20T15:29:32.840Z state_rows=24 dropped_rows=0
+batch=8 events=499 watermark=2026-12-20T15:29:56.892Z state_rows=28 dropped_rows=0
+batch=9 events=499 watermark=2026-12-20T15:30:23.542Z state_rows=24 dropped_rows=0
+batch=10 events=498 watermark=2026-12-20T15:30:48.894Z state_rows=28 dropped_rows=0
+batch=11 events=499 watermark=2026-12-20T15:31:11.843Z state_rows=24 dropped_rows=0
+batch=12 events=499 watermark=2026-12-20T15:31:37.794Z state_rows=27 dropped_rows=0
+batch=13 events=498 watermark=2026-12-20T15:32:02.541Z state_rows=24 dropped_rows=0
+batch=14 events=499 watermark=2026-12-20T15:32:27.093Z state_rows=24 dropped_rows=0
+batch=15 events=498 watermark=2026-12-20T15:32:52.393Z state_rows=28 dropped_rows=0
+batch=16 events=499 watermark=2026-12-20T15:33:16.542Z state_rows=24 dropped_rows=0
+batch=17 events=498 watermark=2026-12-20T15:33:41.941Z state_rows=28 dropped_rows=0
+batch=18 events=498 watermark=2026-12-20T15:34:08.044Z state_rows=24 dropped_rows=0
+batch=19 events=124 watermark=2026-12-20T15:34:29.590Z state_rows=24 dropped_rows=0
+batch=20 events=0 watermark=2026-12-20T15:34:35.742Z state_rows=24 dropped_rows=0
+terminated

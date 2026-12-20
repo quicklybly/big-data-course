@@ -26,5 +26,23 @@ services:
       interval: 5s
       retries: 20
 
+  postgres:
+    image: postgres:18-alpine
+    container_name: lr7-postgres
+    environment:
+      POSTGRES_USER: lab7
+      POSTGRES_PASSWORD: lab7
+      POSTGRES_DB: payments
+    ports:
+      - "127.0.0.1:5437:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -h 127.0.0.1 -U lab7 -d payments" ]
+      interval: 5s
+      retries: 20
+
 volumes:
   kafka-data:
+  postgres-data:

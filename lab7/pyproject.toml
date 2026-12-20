@@ -5,6 +5,8 @@ description = "Kafka + Spark Structured Streaming"
 requires-python = "==3.12.*"
 dependencies = [
     "confluent-kafka>=2.11",
+    "psycopg[binary]>=3.2",
+    "pyspark==4.3.0",
 ]
 
 [tool.uv]
