@@ -1,0 +1,70 @@
+##### interval 2024-01-10, pass 1
+=== extract, attempt 1
+2026-12-20T15:06:37 info    [2024-01-10 00:00:00, 2024-01-11 00:00:00): 95000 rows
+=== load_zones, attempt 1
+2026-12-20T15:06:39 info    mart_zone_daily during 2024-01-10: deleted 0, inserted 229
+=== load_hours, attempt 1
+2026-12-20T15:06:39 info    mart_hourly during 2024-01-10: deleted 0, inserted 24
+##### interval 2024-01-10, pass 2
+=== extract, attempt 2
+2026-12-20T15:07:10 info    [2024-01-10 00:00:00, 2024-01-11 00:00:00): 95000 rows
+=== load_zones, attempt 2
+2026-12-20T15:07:13 info    mart_zone_daily during 2024-01-10: deleted 229, inserted 229
+=== load_hours, attempt 2
+2026-12-20T15:07:13 info    mart_hourly during 2024-01-10: deleted 24, inserted 24
+##### interval 2024-01-11, pass 1
+=== extract, attempt 1
+2026-12-20T15:06:37 info    [2024-01-11 00:00:00, 2024-01-12 00:00:00): 105010 rows
+=== load_zones, attempt 1
+2026-12-20T15:06:39 info    mart_zone_daily during 2024-01-11: deleted 0, inserted 227
+=== load_hours, attempt 1
+2026-12-20T15:06:39 info    mart_hourly during 2024-01-11: deleted 0, inserted 24
+##### interval 2024-01-11, pass 2
+=== extract, attempt 2
+2026-12-20T15:07:10 info    [2024-01-11 00:00:00, 2024-01-12 00:00:00): 105010 rows
+=== load_zones, attempt 2
+2026-12-20T15:07:13 info    mart_zone_daily during 2024-01-11: deleted 227, inserted 227
+=== load_hours, attempt 2
+2026-12-20T15:07:13 info    mart_hourly during 2024-01-11: deleted 24, inserted 24
+##### interval 2024-01-12, pass 1
+=== extract, attempt 1
+2026-12-20T15:06:41 info    [2024-01-12 00:00:00, 2024-01-13 00:00:00): 103655 rows
+=== load_zones, attempt 1
+2026-12-20T15:06:45 info    mart_zone_daily during 2024-01-12: deleted 0, inserted 228
+=== load_hours, attempt 1
+2026-12-20T15:06:45 info    mart_hourly during 2024-01-12: deleted 0, inserted 24
+##### interval 2024-01-12, pass 2
+=== extract, attempt 2
+2026-12-20T15:07:16 info    [2024-01-12 00:00:00, 2024-01-13 00:00:00): 103655 rows
+=== load_zones, attempt 2
+2026-12-20T15:07:19 info    mart_zone_daily during 2024-01-12: deleted 228, inserted 228
+=== load_hours, attempt 2
+2026-12-20T15:07:19 info    mart_hourly during 2024-01-12: deleted 24, inserted 24
+##### interval 2024-01-13, pass 1
+=== extract, attempt 1
+2026-12-20T15:06:41 info    [2024-01-13 00:00:00, 2024-01-14 00:00:00): 104758 rows
+=== load_zones, attempt 1
+2026-12-20T15:06:45 info    mart_zone_daily during 2024-01-13: deleted 0, inserted 212
+=== load_hours, attempt 1
+2026-12-20T15:06:45 info    mart_hourly during 2024-01-13: deleted 0, inserted 24
+##### interval 2024-01-13, pass 2
+=== extract, attempt 2
+2026-12-20T15:07:16 info    [2024-01-13 00:00:00, 2024-01-14 00:00:00): 104758 rows
+=== load_zones, attempt 2
+2026-12-20T15:07:19 info    mart_zone_daily during 2024-01-13: deleted 212, inserted 212
+=== load_hours, attempt 2
+2026-12-20T15:07:19 info    mart_hourly during 2024-01-13: deleted 24, inserted 24
+##### interval 2024-01-14, pass 1
+=== extract, attempt 1
+2026-12-20T15:06:47 info    [2024-01-14 00:00:00, 2024-01-15 00:00:00): 94420 rows
+=== load_zones, attempt 1
+2026-12-20T15:06:50 info    mart_zone_daily during 2024-01-14: deleted 0, inserted 222
+=== load_hours, attempt 1
+2026-12-20T15:06:50 info    mart_hourly during 2024-01-14: deleted 0, inserted 24
+##### interval 2024-01-14, pass 2
+=== extract, attempt 2
+2026-12-20T15:07:22 info    [2024-01-14 00:00:00, 2024-01-15 00:00:00): 94420 rows
+=== load_zones, attempt 2
+2026-12-20T15:07:24 info    mart_zone_daily during 2024-01-14: deleted 222, inserted 222
+=== load_hours, attempt 2
+2026-12-20T15:07:24 info    mart_hourly during 2024-01-14: deleted 24, inserted 24
