@@ -1,0 +1,1 @@
+{"class":"org.apache.spark.ml.feature.ImputerModel","timestamp":1797774924266,"sparkVersion":"4.3.0","uid":"Imputer_523a0d65aa3c","paramMap":{"inputCols":["passenger_count"],"outputCols":["passenger_count_imputed"],"strategy":"median"},"defaultParamMap":{"missingValue":"NaN","outputCol":"Imputer_523a0d65aa3c__output","relativeError":0.001,"strategy":"mean"}}
