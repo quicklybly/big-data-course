@@ -1,0 +1,17 @@
+=== extract, attempt 1
+2026-12-20T15:08:16 info    [2024-01-19 00:00:00, 2024-01-20 00:00:00): 95951 rows
+=== quality_check, attempt 1
+2026-12-20T15:08:17 info    Quality check passed: 95951 rows
+=== load_zones, attempt 1
+2026-12-20T15:08:19 info    mart_zone_daily during 2024-01-19: deleted 0, inserted 222
+=== transform_hours, attempt 1
+2026-12-20T15:08:18 error   Task failed with exception | RuntimeError: Intentional failure of transform_hours
+=== transform_hours, attempt 2
+2026-12-20T15:08:31 error   Task failed with exception | RuntimeError: Intentional failure of transform_hours
+=== transform_hours, attempt 3
+2026-12-20T15:09:07 error   Task failed with exception | RuntimeError: Intentional failure of transform_hours
+2026-12-20T15:09:07 error   ALERT {"at": "2026-12-20T15:09:07.444834+00:00", "dag_id": "taxi_daily", "task_id": "transform_hours", "run_id": "backfill__2024-01-20T00:00:00+00:00", "interval_start": "2024-01-19 00:00:00+00:00", "try_number": 3, "error": "RuntimeError('Intentional failure of transform_hours')"}
+=== load_hours, attempt 1
+2026-12-20T15:09:35 info    mart_hourly during 2024-01-19: deleted 0, inserted 24
+=== notify, attempt 1
+2026-12-20T15:09:36 info    2024-01-19: marts ready, trips 94685, revenue $2506818.20, zones 222, hours 24
